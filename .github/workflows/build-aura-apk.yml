@@ -57,7 +57,8 @@ jobs:
         run: |
           NDK_ROOT="$ANDROID_HOME/ndk/27.2.12479018"
           STRIP_TOOL=$(find "$NDK_ROOT/toolchains/llvm/prebuilt" \
-            -mindepth 3 -maxdepth 3 -name llvm-strip -print -quit 2>/dev/null || true)
+            -mindepth 3 -maxdepth 3 -type f -path '*/bin/llvm-strip' \
+            -print -quit 2>/dev/null || true)
           if [[ -z "$STRIP_TOOL" || ! -x "$STRIP_TOOL" ]]; then
             echo "::warning::NDK toolchain is incomplete; using the project's supported no-NDK build mode."
             rm -rf "$NDK_ROOT"
