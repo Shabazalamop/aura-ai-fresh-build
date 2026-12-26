@@ -81,17 +81,16 @@ jobs:
         run: |
           java -classpath gradle/wrapper/gradle-wrapper.jar \
             org.gradle.wrapper.GradleWrapperMain \
-            :app:assembleDebug :app:assembleRelease \
+            :app:assembleRelease \
             --no-daemon --stacktrace
 
       - name: Verify and collect APKs
         working-directory: ${{ env.AURA_SOURCE }}
         run: |
           mkdir -p "$GITHUB_WORKSPACE/out"
-          cp app/build/outputs/apk/debug/*.apk "$GITHUB_WORKSPACE/out/"
-          cp app/build/outputs/apk/release/*.apk "$GITHUB_WORKSPACE/out/" || true
-          test -s "$GITHUB_WORKSPACE/out/app-debug.apk"
-          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$GITHUB_WORKSPACE/out/app-debug.apk"
+          cp app/build/outputs/apk/release/*.apk "$GITHUB_WORKSPACE/out/"
+          test -s "$GITHUB_WORKSPACE/out/app-release.apk"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$GITHUB_WORKSPACE/out/app-release.apk"
           ls -lh "$GITHUB_WORKSPACE/out"
 
       - name: Upload APK artifacts
