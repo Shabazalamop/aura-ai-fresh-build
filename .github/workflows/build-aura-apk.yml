@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'source-parts/**'
+      - 'aura_upgraded.zip'
       - '.github/workflows/build-aura-apk.yml'
   workflow_dispatch:
 
@@ -22,12 +23,20 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Reassemble uploaded source ZIP
+      - name: Assemble project and apply uploaded app ZIP
         run: |
-          cat source-parts/AURAREADYFULLY.zip.part-* > AURAREADYFULLY.zip
-          unzip -tq AURAREADYFULLY.zip
+          cat source-parts/AURAREADYFULLY.zip.part-* > "$RUNNER_TEMP/AURAREADYFULLY.zip"
+          unzip -tq "$RUNNER_TEMP/AURAREADYFULLY.zip"
           mkdir -p "$RUNNER_TEMP/aura-source"
-          unzip -q AURAREADYFULLY.zip -d "$RUNNER_TEMP/aura-source"
+          unzip -q "$RUNNER_TEMP/AURAREADYFULLY.zip" -d "$RUNNER_TEMP/aura-source"
+          if [[ -f "$GITHUB_WORKSPACE/aura_upgraded.zip" ]]; then
+            unzip -tq "$GITHUB_WORKSPACE/aura_upgraded.zip"
+            if unzip -Z1 "$GITHUB_WORKSPACE/aura_upgraded.zip" | grep -Evq '^app(/|$)'; then
+              echo "aura_upgraded.zip must contain only the app/ module." >&2
+              exit 1
+            fi
+            unzip -oq "$GITHUB_WORKSPACE/aura_upgraded.zip" -d "$RUNNER_TEMP/aura-source"
+          fi
           test -f "$RUNNER_TEMP/aura-source/app/build.gradle.kts"
           test -f "$RUNNER_TEMP/aura-source/gradle/wrapper/gradle-wrapper.jar"
           echo "AURA_SOURCE=$RUNNER_TEMP/aura-source" >> "$GITHUB_ENV"
@@ -116,6 +125,6 @@ jobs:
           else
             gh release create aura-ai-latest out/*.apk \
               --title "Aura AI APKs — latest uploaded source" \
-              --notes "Built from AURAREADYFULLY.zip stored in source-parts/." \
+              --notes "Built from aura_upgraded.zip over the project setup stored in source-parts/." \
               --repo "$GITHUB_REPOSITORY"
           fi
