@@ -45,8 +45,10 @@ jobs:
 
       - name: Install Android SDK, NDK and CMake
         run: |
-          yes | sdkmanager --licenses >/dev/null
-          sdkmanager --channel=3 --install \
+          sdkmanager --install "cmdline-tools;latest"
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses >/dev/null
+          "$SDKMANAGER" --channel=3 --install \
             "platform-tools" \
             "platforms;android-37" \
             "build-tools;34.0.0" \
