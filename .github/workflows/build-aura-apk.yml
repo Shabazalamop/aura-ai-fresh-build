@@ -49,6 +49,37 @@ jobs:
           test -f "$RUNNER_TEMP/aura-source/gradle/wrapper/gradle-wrapper.jar"
           echo "AURA_SOURCE=$RUNNER_TEMP/aura-source" >> "$GITHUB_ENV"
 
+      - name: Fix Compose nested vertical-scroll crash
+        working-directory: ${{ env.AURA_SOURCE }}
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          root = Path('.')
+          fixes = {
+              'app/src/main/java/com/aistudio/auraai/vkpqrx/ui/chat/components/EmptyState.kt': (
+                  'modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),',
+                  'modifier = Modifier.fillMaxWidth().heightIn(max = 560.dp).verticalScroll(rememberScrollState()),',
+              ),
+              'app/src/main/java/com/aistudio/auraai/vkpqrx/ui/chat/components/ArtifactCard.kt': (
+                  'Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(14.dp)',
+                  'Modifier.fillMaxWidth().heightIn(max = 560.dp).verticalScroll(rememberScrollState()).padding(14.dp)',
+              ),
+          }
+          for name, (old, new) in fixes.items():
+              path = root / name
+              if not path.is_file():
+                  raise SystemExit(f'Missing expected Compose source file: {path}')
+              source = path.read_text()
+              if new in source:
+                  print(f'Already fixed: {name}')
+                  continue
+              if old not in source:
+                  raise SystemExit(f'Expected scroll modifier not found in {name}; refusing an unsafe patch')
+              path.write_text(source.replace(old, new, 1))
+              print(f'Applied bounded-height scroll fix: {name}')
+          PY
+
       - name: Set up Java 21
         uses: actions/setup-java@v4
         with:
