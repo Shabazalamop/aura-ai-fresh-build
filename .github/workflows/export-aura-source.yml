@@ -1,0 +1,39 @@
+name: Export Aura source for inspection
+on:
+  push:
+    paths:
+      - '.github/workflows/export-aura-source.yml'
+      - 'project-github.zip'
+      - 'aura_upgraded.zip'
+      - 'source-parts/**'
+permissions:
+  contents: read
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract exact source used by the APK build
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/aura-source"
+          if [[ -f project-github.zip ]]; then
+            unzip -tq project-github.zip
+            unzip -q project-github.zip -d "$RUNNER_TEMP/aura-source"
+          else
+            cat source-parts/AURAREADYFULLY.zip.part-* > "$RUNNER_TEMP/AURAREADYFULLY.zip"
+            unzip -tq "$RUNNER_TEMP/AURAREADYFULLY.zip"
+            unzip -q "$RUNNER_TEMP/AURAREADYFULLY.zip" -d "$RUNNER_TEMP/aura-source"
+          fi
+          if [[ -f aura_upgraded.zip ]]; then
+            unzip -tq aura_upgraded.zip
+            unzip -oq aura_upgraded.zip -d "$RUNNER_TEMP/aura-source"
+          fi
+          cd "$RUNNER_TEMP"
+          zip -qr aura-source-inspection.zip aura-source
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aura-source-inspection
+          path: ${{ runner.temp }}/aura-source-inspection.zip
+          retention-days: 1
